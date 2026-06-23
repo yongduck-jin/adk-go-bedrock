@@ -133,6 +133,88 @@ func TestToolConfigurationFromGenai(t *testing.T) {
 	}
 }
 
+// TestToolConfigurationFromGenai_ToolChoiceFromFunctionCallingConfig covers the Kounta-fork
+// addition: mapping genai FunctionCallingConfig onto Bedrock ToolChoice (forced tool use).
+func TestToolConfigurationFromGenai_ToolChoiceFromFunctionCallingConfig(t *testing.T) {
+	t.Parallel()
+
+	withFCC := func(fcc *genai.FunctionCallingConfig) *genai.GenerateContentConfig {
+		cfg := &genai.GenerateContentConfig{
+			Tools: []*genai.Tool{{
+				FunctionDeclarations: []*genai.FunctionDeclaration{{
+					Name:        "emit_menu",
+					Description: "emit",
+					Parameters: &genai.Schema{
+						Type:       "object",
+						Properties: map[string]*genai.Schema{"title": {Type: "string"}},
+					},
+				}},
+			}},
+		}
+		if fcc != nil {
+			cfg.ToolConfig = &genai.ToolConfig{FunctionCallingConfig: fcc}
+		}
+		return cfg
+	}
+	toolChoice := func(t *testing.T, cfg *genai.GenerateContentConfig) types.ToolChoice {
+		t.Helper()
+		in, err := ConverseInputFromLLMRequest("mid", &model.LLMRequest{
+			Contents: []*genai.Content{genai.NewContentFromText("x", "user")},
+			Config:   cfg,
+		}, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if in.ToolConfig == nil {
+			t.Fatalf("expected ToolConfig, got nil")
+		}
+		return in.ToolConfig.ToolChoice
+	}
+
+	t.Run("ANY with one allowed name forces that specific tool", func(t *testing.T) {
+		t.Parallel()
+		tc := toolChoice(t, withFCC(&genai.FunctionCallingConfig{
+			Mode:                 genai.FunctionCallingConfigModeAny,
+			AllowedFunctionNames: []string{"emit_menu"},
+		}))
+		forced, ok := tc.(*types.ToolChoiceMemberTool)
+		if !ok {
+			t.Fatalf("expected *ToolChoiceMemberTool, got %T", tc)
+		}
+		if forced.Value.Name == nil || *forced.Value.Name != "emit_menu" {
+			t.Fatalf("expected forced tool emit_menu, got %+v", forced.Value)
+		}
+	})
+
+	t.Run("ANY with multiple allowed names maps to any-tool", func(t *testing.T) {
+		t.Parallel()
+		tc := toolChoice(t, withFCC(&genai.FunctionCallingConfig{
+			Mode:                 genai.FunctionCallingConfigModeAny,
+			AllowedFunctionNames: []string{"emit_menu", "emit_other"},
+		}))
+		if _, ok := tc.(*types.ToolChoiceMemberAny); !ok {
+			t.Fatalf("expected *ToolChoiceMemberAny, got %T", tc)
+		}
+	})
+
+	t.Run("AUTO maps to auto", func(t *testing.T) {
+		t.Parallel()
+		tc := toolChoice(t, withFCC(&genai.FunctionCallingConfig{
+			Mode: genai.FunctionCallingConfigModeAuto,
+		}))
+		if _, ok := tc.(*types.ToolChoiceMemberAuto); !ok {
+			t.Fatalf("expected *ToolChoiceMemberAuto, got %T", tc)
+		}
+	})
+
+	t.Run("no FunctionCallingConfig leaves ToolChoice unset", func(t *testing.T) {
+		t.Parallel()
+		if tc := toolChoice(t, withFCC(nil)); tc != nil {
+			t.Fatalf("expected nil ToolChoice, got %T", tc)
+		}
+	})
+}
+
 func TestToolConfigurationFromGenai_FunctionDeclarationDoesNotMapTypedNilVariants(t *testing.T) {
 	t.Parallel()
 	tool := &genai.Tool{}
