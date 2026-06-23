@@ -8,6 +8,10 @@
 
 # adk-go-bedrock
 
+> **Kounta fork** of [`craigh33/adk-go-bedrock`](https://github.com/craigh33/adk-go-bedrock)
+> (Apache-2.0), based on upstream v0.10.15. Adds forced tool-choice and `ResponseJsonSchema`
+> output mapping; module path `github.com/kounta/adk-go-bedrock`. See [FORK.md](FORK.md).
+
 [Amazon Bedrock](https://aws.amazon.com/bedrock/) **Converse** / **ConverseStream** implementation of the [`model.LLM`](https://pkg.go.dev/google.golang.org/adk/model#LLM) interface for [adk-go](https://github.com/google/adk-go), so you can run agents on Claude, Nova, and other Bedrock chat models with the same ADK APIs you use for Gemini.
 
 **Other providers:** [adk-go-ollama](https://github.com/craigh33/adk-go-ollama) · [adk-go-kronk](https://github.com/craigh33/adk-go-kronk)
@@ -25,7 +29,7 @@
 ## Install
 
 ```bash
-go get github.com/craigh33/adk-go-bedrock
+go get github.com/kounta/adk-go-bedrock
 ```
 
 Replace the module path with your fork or published path if you rename the module in `go.mod`.
@@ -114,7 +118,7 @@ import (
     "google.golang.org/adk/model"
     "google.golang.org/genai"
 
-    "github.com/craigh33/adk-go-bedrock/tools/novagrounding"
+    "github.com/kounta/adk-go-bedrock/tools/novagrounding"
 )
 
 func groundedAsk(ctx context.Context, llm model.LLM, question string) (*model.LLMResponse, error) {
@@ -151,10 +155,10 @@ A runnable CLI lives at [`examples/bedrock-nova-grounding`](examples/bedrock-nov
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for Makefile targets, required pre-commit setup, commit message conventions, and pull request guidelines. For new issues, use the [bug report](https://github.com/craigh33/adk-go-bedrock/issues/new?template=bug_report.yml) or [feature request](https://github.com/craigh33/adk-go-bedrock/issues/new?template=feature_request.yml) templates.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for Makefile targets, required pre-commit setup, commit message conventions, and pull request guidelines. For new issues, use the [bug report](https://github.com/kounta/adk-go-bedrock/issues/new?template=bug_report.yml) or [feature request](https://github.com/kounta/adk-go-bedrock/issues/new?template=feature_request.yml) templates.
 
 ## License
 
 Apache 2.0 — see [LICENSE](LICENSE).
 
-[Contributing](CONTRIBUTING.md) · [Issues](https://github.com/craigh33/adk-go-bedrock/issues) · [Security](https://github.com/craigh33/adk-go-bedrock/security)
+[Contributing](CONTRIBUTING.md) · [Issues](https://github.com/kounta/adk-go-bedrock/issues) · [Security](https://github.com/kounta/adk-go-bedrock/security)

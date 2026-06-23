@@ -2,6 +2,7 @@
 package mappers
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"path"
@@ -91,6 +92,14 @@ func ConverseInputFromLLMRequest(
 	}
 	if tools != nil {
 		in.ToolConfig = tools
+	}
+
+	outputCfg, err := outputConfigFromGenai(cfg)
+	if err != nil {
+		return nil, err
+	}
+	if outputCfg != nil {
+		in.OutputConfig = outputCfg
 	}
 
 	return in, nil
@@ -974,6 +983,32 @@ func guardrailStreamConfigFromConverse(cfg *types.GuardrailConfiguration) *types
 		GuardrailVersion:    cfg.GuardrailVersion,
 		Trace:               cfg.Trace,
 	}
+}
+
+// outputConfigFromGenai maps genai's ResponseJsonSchema (a raw JSON Schema) onto
+// Bedrock structured output. Bedrock ignores ResponseMIMEType, so the schema is the
+// trigger; ResponseSchema (*genai.Schema) is skipped because it marshals to the Gemini
+// dialect ("STRING"/"OBJECT"), which Bedrock's schema compiler rejects.
+func outputConfigFromGenai(cfg *genai.GenerateContentConfig) (*types.OutputConfig, error) {
+	if cfg == nil || cfg.ResponseJsonSchema == nil {
+		return nil, nil //nolint:nilnil // Optional config.
+	}
+
+	raw, err := json.Marshal(cfg.ResponseJsonSchema)
+	if err != nil {
+		return nil, fmt.Errorf("marshaling ResponseJsonSchema for Bedrock structured output: %w", err)
+	}
+
+	return &types.OutputConfig{
+		TextFormat: &types.OutputFormat{
+			Type: types.OutputFormatTypeJsonSchema,
+			Structure: &types.OutputFormatStructureMemberJsonSchema{
+				Value: types.JsonSchemaDefinition{
+					Schema: aws.String(string(raw)),
+				},
+			},
+		},
+	}, nil
 }
 
 func inferenceConfigFromGenai(cfg *genai.GenerateContentConfig) *types.InferenceConfiguration {

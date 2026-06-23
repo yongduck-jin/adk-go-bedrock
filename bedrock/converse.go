@@ -19,7 +19,7 @@ import (
 	"google.golang.org/adk/model"
 	"google.golang.org/genai"
 
-	"github.com/craigh33/adk-go-bedrock/internal/mappers"
+	"github.com/kounta/adk-go-bedrock/internal/mappers"
 )
 
 var _ model.LLM = (*Model)(nil)
@@ -47,7 +47,7 @@ type RuntimeAPI interface {
 	) (StreamReader, error)
 }
 
-const otelTracerName = "github.com/craigh33/adk-go-bedrock/bedrock"
+const otelTracerName = "github.com/kounta/adk-go-bedrock/bedrock"
 
 // RuntimeAPIOption configures [NewRuntimeAPI].
 type RuntimeAPIOption func(*runtimeAdapter)

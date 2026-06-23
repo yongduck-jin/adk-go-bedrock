@@ -1,7 +1,9 @@
 package mappers
 
 import (
+	"encoding/json"
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -36,6 +38,82 @@ func TestConverseInputFromLLMRequest_basicUserMessage(t *testing.T) {
 	}
 	if in.InferenceConfig == nil || in.InferenceConfig.Temperature == nil || *in.InferenceConfig.Temperature != 0.2 {
 		t.Fatalf("inference config temperature: %+v", in.InferenceConfig)
+	}
+}
+
+func TestConverseInputFromLLMRequest_responseJSONSchemaSetsOutputConfig(t *testing.T) {
+	t.Parallel()
+	schema := map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"title": map[string]any{"type": "string"},
+		},
+		"required":             []any{"title"},
+		"additionalProperties": false,
+	}
+	req := &model.LLMRequest{
+		Contents: []*genai.Content{genai.NewContentFromText("extract", "user")},
+		Config: &genai.GenerateContentConfig{
+			ResponseMIMEType:   "application/json",
+			ResponseJsonSchema: schema,
+		},
+	}
+
+	in, err := ConverseInputFromLLMRequest("model-id", req, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if in.OutputConfig == nil || in.OutputConfig.TextFormat == nil {
+		t.Fatalf("expected OutputConfig.TextFormat to be set, got %+v", in.OutputConfig)
+	}
+	if in.OutputConfig.TextFormat.Type != types.OutputFormatTypeJsonSchema {
+		t.Fatalf("type: got %q want json_schema", in.OutputConfig.TextFormat.Type)
+	}
+	js, ok := in.OutputConfig.TextFormat.Structure.(*types.OutputFormatStructureMemberJsonSchema)
+	if !ok {
+		t.Fatalf("structure: got %T want *OutputFormatStructureMemberJsonSchema", in.OutputConfig.TextFormat.Structure)
+	}
+	// Schema is carried as a JSON string; it must round-trip to the input schema.
+	var got map[string]any
+	if err := json.Unmarshal([]byte(aws.ToString(js.Value.Schema)), &got); err != nil {
+		t.Fatalf("schema is not valid JSON: %v", err)
+	}
+	if !reflect.DeepEqual(got, schema) {
+		t.Fatalf("schema round-trip mismatch:\n got %#v\nwant %#v", got, schema)
+	}
+}
+
+func TestConverseInputFromLLMRequest_noResponseSchemaLeavesOutputConfigNil(t *testing.T) {
+	t.Parallel()
+	req := &model.LLMRequest{
+		Contents: []*genai.Content{genai.NewContentFromText("hi", "user")},
+		Config:   &genai.GenerateContentConfig{},
+	}
+	in, err := ConverseInputFromLLMRequest("model-id", req, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if in.OutputConfig != nil {
+		t.Fatalf("expected nil OutputConfig, got %+v", in.OutputConfig)
+	}
+}
+
+func TestConverseInputFromLLMRequest_responseSchemaGenaiDialectIgnored(t *testing.T) {
+	t.Parallel()
+	// ResponseSchema marshals to the Gemini dialect Bedrock rejects, so it must not drive OutputConfig.
+	req := &model.LLMRequest{
+		Contents: []*genai.Content{genai.NewContentFromText("hi", "user")},
+		Config: &genai.GenerateContentConfig{
+			ResponseMIMEType: "application/json",
+			ResponseSchema:   &genai.Schema{Type: genai.TypeObject},
+		},
+	}
+	in, err := ConverseInputFromLLMRequest("model-id", req, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if in.OutputConfig != nil {
+		t.Fatalf("ResponseSchema must not set OutputConfig, got %+v", in.OutputConfig)
 	}
 }
 

@@ -11,7 +11,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/bedrockruntime/types"
 	"google.golang.org/genai"
 
-	"github.com/craigh33/adk-go-bedrock/tools/novagrounding"
+	"github.com/kounta/adk-go-bedrock/tools/novagrounding"
 )
 
 const unsupportedToolVariantCount = 11
@@ -41,7 +41,21 @@ func toolConfigurationFromGenai(cfg *genai.GenerateContentConfig) (*types.ToolCo
 	if len(specs) == 0 {
 		return nil, nil //nolint:nilnil // optional ToolConfiguration: nil means no tools
 	}
-	return &types.ToolConfiguration{Tools: specs}, nil
+	tc := &types.ToolConfiguration{Tools: specs}
+	if cfg.ToolConfig != nil && cfg.ToolConfig.FunctionCallingConfig != nil {
+		fcc := cfg.ToolConfig.FunctionCallingConfig
+		switch fcc.Mode {
+		case genai.FunctionCallingConfigModeAny:
+			if len(fcc.AllowedFunctionNames) == 1 {
+				tc.ToolChoice = &types.ToolChoiceMemberTool{Value: types.SpecificToolChoice{Name: aws.String(fcc.AllowedFunctionNames[0])}}
+			} else {
+				tc.ToolChoice = &types.ToolChoiceMemberAny{}
+			}
+		case genai.FunctionCallingConfigModeAuto:
+			tc.ToolChoice = &types.ToolChoiceMemberAuto{}
+		}
+	}
+	return tc, nil
 }
 
 func appendFunctionDeclarationSpecs(
