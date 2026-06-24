@@ -11,7 +11,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/bedrockruntime/types"
 	"google.golang.org/genai"
 
-	"github.com/kounta/adk-go-bedrock/tools/novagrounding"
+	"github.com/yongduck-jin/adk-go-bedrock/tools/novagrounding"
 )
 
 const unsupportedToolVariantCount = 11

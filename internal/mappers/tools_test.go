@@ -9,7 +9,7 @@ import (
 	"google.golang.org/adk/model"
 	"google.golang.org/genai"
 
-	"github.com/kounta/adk-go-bedrock/tools/novagrounding"
+	"github.com/yongduck-jin/adk-go-bedrock/tools/novagrounding"
 )
 
 func TestToolConfigurationFromGenai_NovaGroundingSentinelMapsToSystemTool(t *testing.T) {

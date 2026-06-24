@@ -1,4 +1,4 @@
-module github.com/kounta/adk-go-bedrock
+module github.com/yongduck-jin/adk-go-bedrock
 
 go 1.25.0
 

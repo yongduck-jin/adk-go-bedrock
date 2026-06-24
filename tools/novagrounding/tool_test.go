@@ -3,7 +3,7 @@ package novagrounding_test
 import (
 	"testing"
 
-	"github.com/kounta/adk-go-bedrock/tools/novagrounding"
+	"github.com/yongduck-jin/adk-go-bedrock/tools/novagrounding"
 )
 
 func TestTool_SentinelName(t *testing.T) {
